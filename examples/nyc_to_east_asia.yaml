@@ -1,0 +1,26 @@
+origins:      [NYC]                       # metro -> JFK + LGA + EWR + SWF + HPN
+destinations: [TYO, SEL, TPE, HKG]        # metros expand too
+
+depart_window: ["2026-08-01", "2026-08-15"]
+return_window: ["2026-08-18", "2026-09-02"]
+trip_length:   [10, 18]
+
+passengers: 1
+cabin: economy
+max_stops: 2
+currency: USD
+
+nearby_airports: {enabled: true, radius_km: 150}
+split_tickets: true
+hidden_city: false
+
+providers: [kiwi, google, amadeus]
+
+scoring:
+  w_price: 1.0
+  w_duration: 8.0
+  w_stops: 40.0
+
+watch:
+  interval_hours: 6
+  drop_threshold: 0.10

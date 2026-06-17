@@ -1,0 +1,55 @@
+# Multi-origin, multi-destination flight search config.
+# IATA airport codes (3-letter) or metro codes (NYC, LON, TYO).
+
+origins:
+  - JFK
+  - EWR
+  - BOS
+
+destinations:
+  - NRT
+  - HND
+  - ICN
+  - TPE
+
+# Date window. The orchestrator will sweep every depart/return combination
+# whose nights-between falls inside trip_length.
+depart_window: ["2026-08-01", "2026-08-15"]
+return_window: ["2026-08-18", "2026-09-02"]
+trip_length:   [10, 18]      # min/max nights, inclusive
+
+passengers: 1
+cabin: economy               # economy | premium_economy | business | first
+max_stops: 2
+currency: USD
+
+# Route expansion
+nearby_airports:
+  enabled: true
+  radius_km: 150             # add any commercial airport within this radius
+
+# Split-ticket stitching: search outbound and return as separate one-ways and
+# pair them. Often beats round-trip pricing on long-haul.
+split_tickets: true
+
+# Hidden-city ticketing (book A->B->C, walk off at B). Disabled by default.
+hidden_city: false
+
+# Providers to use (omit any you don't have credentials for).
+providers:
+  - kiwi
+  - google
+  - amadeus
+
+# Scoring weights. Final score = price * w_price + duration_h * w_duration + stops * w_stops
+# Lower score = better. Tune to taste.
+scoring:
+  w_price: 1.0
+  w_duration: 8.0            # $8/hour-of-travel equivalence
+  w_stops: 40.0              # $40 penalty per stop
+
+# Watch mode
+watch:
+  interval_hours: 6
+  drop_threshold: 0.10       # alert when an itinerary drops 10%+ vs last 7-day median
+  alert_webhook: ""          # optional Slack/Discord webhook

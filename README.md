@@ -64,6 +64,43 @@ export AMADEUS_CLIENT_SECRET=...
 # Google Flights uses fast-flights, no key required
 ```
 
+## Destination presets
+
+Use one of these snippets as the `destinations:` value in `config.yaml`, then run
+`flightfinder search --config config.yaml --top 20`.
+
+| Trip focus | Paste into `config.yaml` |
+|---|---|
+| Big European hubs | `destinations: [LON, PAR, FRA, AMS, MAD, BCN, LIS, DUB, ZRH, VIE]` |
+| Western Europe | `destinations: [LON, PAR, AMS, BRU, DUB, ZRH, GVA, LUX]` |
+| Iberia | `destinations: [MAD, BCN, LIS, OPO, AGP, PMI]` |
+| Nordics | `destinations: [CPH, ARN, OSL, HEL, KEF]` |
+| Central and Eastern Europe | `destinations: [BER, MUC, PRG, BUD, WAW, KRK, VIE]` |
+| Greece, Balkans, Turkey | `destinations: [ATH, SKG, IST, SAW, BEG, ZAG, SPU, DBV]` |
+| Italy major airports | `destinations: [FCO, MXP, BGY, NAP, CTA, VCE, BLQ, LIN, PMO, BRI, PSA, CAG, TRN, OLB, VRN, CIA, FLR, BDS, TSF, SUF, AHO, TRS, GOA, PSR, TPS, REG, PEG, AOI]` |
+
+Italy major-airport breakdown:
+
+| Area | Airports |
+|---|---|
+| Rome | `FCO`, `CIA` |
+| Milan and Bergamo | `MXP`, `LIN`, `BGY` |
+| Venice and Treviso | `VCE`, `TSF` |
+| Naples | `NAP` |
+| Bologna | `BLQ` |
+| Sicily | `CTA`, `PMO`, `TPS` |
+| Puglia | `BRI`, `BDS` |
+| Tuscany | `PSA`, `FLR` |
+| Sardinia | `CAG`, `OLB`, `AHO` |
+| Piedmont | `TRN` |
+| Veneto | `VRN` |
+| Calabria | `SUF`, `REG` |
+| Friuli-Venezia Giulia | `TRS` |
+| Liguria | `GOA` |
+| Abruzzo | `PSR` |
+| Umbria | `PEG` |
+| Marche | `AOI` |
+
 ---
 
 ## Usage

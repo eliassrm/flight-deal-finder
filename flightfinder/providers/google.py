@@ -8,16 +8,18 @@ We run the sync library in a thread pool to keep the orchestrator async.
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from ..models import Itinerary, Leg, SearchQuery
 from .base import FlightProvider, ProviderError
 
 try:
-    from fast_flights import FlightData, Passengers, create_filter, get_flights
+    from fast_flights import FlightQuery, Passengers, create_filter, get_flights
     _AVAILABLE = True
-except Exception:  # pragma: no cover - module is optional
+    _IMPORT_ERROR = ""
+except Exception as e:  # pragma: no cover - module is optional
     _AVAILABLE = False
+    _IMPORT_ERROR = str(e)
 
 
 class GoogleFlightsProvider(FlightProvider):
@@ -28,21 +30,22 @@ class GoogleFlightsProvider(FlightProvider):
 
     async def search(self, query: SearchQuery) -> list[Itinerary]:
         if not _AVAILABLE:
-            raise ProviderError("fast-flights not installed")
+            detail = f": {_IMPORT_ERROR}" if _IMPORT_ERROR else ""
+            raise ProviderError(f"fast-flights not available{detail}")
 
         return await asyncio.to_thread(self._search_sync, query)
 
     def _search_sync(self, query: SearchQuery) -> list[Itinerary]:
-        flight_data = [
-            FlightData(
+        flights = [
+            FlightQuery(
                 date=query.depart_date.isoformat(),
                 from_airport=query.origin,
                 to_airport=query.destination,
             )
         ]
         if query.return_date:
-            flight_data.append(
-                FlightData(
+            flights.append(
+                FlightQuery(
                     date=query.return_date.isoformat(),
                     from_airport=query.destination,
                     to_airport=query.origin,
@@ -50,46 +53,47 @@ class GoogleFlightsProvider(FlightProvider):
             )
 
         filt = create_filter(
-            flight_data=flight_data,
+            flights=flights,
             trip="round-trip" if query.return_date else "one-way",
             seat=query.cabin.replace("_", "-"),
             passengers=Passengers(adults=query.passengers),
             max_stops=query.max_stops,
+            currency=query.currency,
         )
 
         try:
-            result = get_flights(filter=filt, currency=query.currency)
+            result = get_flights(filt)
         except Exception as e:
+            if self._looks_like_consent_or_challenge_error(e):
+                raise ProviderError(
+                    "Google returned a consent/challenge page instead of flight data; "
+                    "fast-flights cannot scrape this session. Try again later from a "
+                    "different network/session, or enable Kiwi/Amadeus credentials."
+                ) from e
             raise ProviderError(f"google flights: {e}") from e
 
         itineraries: list[Itinerary] = []
-        # fast-flights returns a `Result` with `flights: list[Flight]`. The
-        # exact shape has shifted across releases; treat fields defensively.
-        for f in getattr(result, "flights", []):
+        # fast-flights 3.x returns a list-like ResultList of Flights objects.
+        for f in result:
             try:
-                # Best-effort parse. Google Flights summary doesn't give us
-                # per-segment carrier/flight#, so we build a single synthetic
-                # leg from departure/arrival; orchestrator dedupe falls back
-                # on (origin, dest, date, price) when carrier is unknown.
-                depart_str = getattr(f, "departure", None) or getattr(f, "depart", "")
-                arrive_str = getattr(f, "arrival", None) or getattr(f, "arrive", "")
-                depart_dt = self._parse_dt(depart_str, query.depart_date)
-                arrive_dt = self._parse_dt(arrive_str, query.depart_date)
-                if arrive_dt < depart_dt:
-                    arrive_dt += timedelta(days=1)
-                price = self._parse_price(getattr(f, "price", "0"))
-                leg = Leg(
-                    origin=query.origin,
-                    destination=query.destination,
-                    depart=depart_dt,
-                    arrive=arrive_dt,
-                    carrier=getattr(f, "name", "??")[:2].upper(),
-                    flight_no="?",
-                    duration_min=int((arrive_dt - depart_dt).total_seconds() // 60),
-                )
+                carrier = self._carrier_code(getattr(f, "airlines", []))
+                legs = [
+                    Leg(
+                        origin=seg.from_airport.code,
+                        destination=seg.to_airport.code,
+                        depart=self._simple_dt(seg.departure),
+                        arrive=self._simple_dt(seg.arrival),
+                        carrier=carrier,
+                        flight_no="?",
+                        duration_min=int(seg.duration),
+                    )
+                    for seg in getattr(f, "flights", [])
+                ]
+                if not legs:
+                    continue
                 it = Itinerary(
-                    legs=[leg],
-                    price=price,
+                    legs=legs,
+                    price=float(getattr(f, "price", 0) or 0),
                     currency=query.currency,
                     provider=self.name,
                 )
@@ -101,28 +105,23 @@ class GoogleFlightsProvider(FlightProvider):
         return itineraries
 
     @staticmethod
-    def _parse_dt(s: str, base_date) -> datetime:
-        """Google Flights returns times like '10:30 AM on Fri, Aug 1'. We accept
-        either a full ISO string or a time-of-day and combine with base_date."""
-        s = (s or "").strip()
-        if not s:
-            return datetime.combine(base_date, datetime.min.time())
-        try:
-            return datetime.fromisoformat(s)
-        except ValueError:
-            pass
-        # Try "HH:MM AM/PM"
-        for fmt in ("%I:%M %p", "%H:%M"):
-            try:
-                t = datetime.strptime(s.split(" on ")[0], fmt).time()
-                return datetime.combine(base_date, t)
-            except ValueError:
-                continue
-        return datetime.combine(base_date, datetime.min.time())
+    def _simple_dt(value) -> datetime:
+        year, month, day = value.date
+        hour, minute = value.time
+        return datetime(year, month, day, hour, minute)
 
     @staticmethod
-    def _parse_price(s) -> float:
-        if isinstance(s, (int, float)):
-            return float(s)
-        digits = "".join(c for c in str(s) if c.isdigit() or c == ".")
-        return float(digits) if digits else 0.0
+    def _carrier_code(airlines) -> str:
+        if not airlines:
+            return "??"
+        first = str(airlines[0]).upper()
+        return first[:2] if first else "??"
+
+    @staticmethod
+    def _looks_like_consent_or_challenge_error(exc: Exception) -> bool:
+        message = str(exc).lower()
+        return (
+            isinstance(exc, AttributeError)
+            and "nonetype" in message
+            and "text" in message
+        ) or "consent.google.com" in message

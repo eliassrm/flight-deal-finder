@@ -53,6 +53,15 @@ pip install -r requirements.txt
 cp config.example.yaml config.yaml
 ```
 
+Windows PowerShell:
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item config.example.yaml config.yaml
+```
+
 ### API keys (optional — providers degrade gracefully)
 
 Set whichever you have. The orchestrator skips providers without credentials.
@@ -66,18 +75,24 @@ export AMADEUS_CLIENT_SECRET=...
 
 ## Destination presets
 
-Use one of these snippets as the `destinations:` value in `config.yaml`, then run
-`flightfinder search --config config.yaml --top 20`.
+Use one of these code lists as the `destinations:` value in `config.yaml`, then run
+`python -m flightfinder search --config config.yaml --top 20`.
 
-| Trip focus | Paste into `config.yaml` |
+| Trip focus | Destination codes |
 |---|---|
-| Big European hubs | `destinations: [LON, PAR, FRA, AMS, MAD, BCN, LIS, DUB, ZRH, VIE]` |
-| Western Europe | `destinations: [LON, PAR, AMS, BRU, DUB, ZRH, GVA, LUX]` |
-| Iberia | `destinations: [MAD, BCN, LIS, OPO, AGP, PMI]` |
-| Nordics | `destinations: [CPH, ARN, OSL, HEL, KEF]` |
-| Central and Eastern Europe | `destinations: [BER, MUC, PRG, BUD, WAW, KRK, VIE]` |
-| Greece, Balkans, Turkey | `destinations: [ATH, SKG, IST, SAW, BEG, ZAG, SPU, DBV]` |
-| Italy major airports | `destinations: [FCO, MXP, BGY, NAP, CTA, VCE, BLQ, LIN, PMO, BRI, PSA, CAG, TRN, OLB, VRN, CIA, FLR, BDS, TSF, SUF, AHO, TRS, GOA, PSR, TPS, REG, PEG, AOI]` |
+| Big European hubs | `LON, PAR, FRA, AMS, MAD, BCN, LIS, DUB, ZRH, VIE` |
+| Western Europe | `LON, PAR, AMS, BRU, DUB, ZRH, GVA, LUX` |
+| Iberia | `MAD, BCN, LIS, OPO, AGP, PMI` |
+| Nordics | `CPH, ARN, OSL, HEL, KEF` |
+| Central and Eastern Europe | `BER, MUC, PRG, BUD, WAW, KRK, VIE` |
+| Greece, Balkans, Turkey | `ATH, SKG, IST, SAW, BEG, ZAG, SPU, DBV` |
+| Italy major airports | `FCO, MXP, BGY, NAP, CTA, VCE, BLQ, LIN, PMO, BRI, PSA, CAG, TRN, OLB, VRN, CIA, FLR, BDS, TSF, SUF, AHO, TRS, GOA, PSR, TPS, REG, PEG, AOI` |
+
+Example:
+
+```yaml
+destinations: [FCO, MXP, BGY, NAP, CTA, VCE, BLQ, LIN, PMO, BRI]
+```
 
 Italy major-airport breakdown:
 
@@ -107,16 +122,16 @@ Italy major-airport breakdown:
 
 ```bash
 # one-shot search
-flightfinder search --config config.yaml --top 20
+python -m flightfinder search --config config.yaml --top 20
 
 # write CSV
-flightfinder search --config config.yaml --out results.csv
+python -m flightfinder search --config config.yaml --out results.csv
 
 # watch mode — repeats every N hours, persists history, alerts on price drops
-flightfinder watch --config config.yaml --interval-hours 6 --drop-threshold 0.10
+python -m flightfinder watch --config config.yaml --interval-hours 6 --drop-threshold 0.10
 
 # price history for a route
-flightfinder history JFK LHR --days 30
+python -m flightfinder history JFK LHR --days 30
 ```
 
 ### Schedule it (cron, GitHub Actions, etc.)

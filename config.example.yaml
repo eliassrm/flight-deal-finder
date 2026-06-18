@@ -6,6 +6,17 @@ origins:
   - EWR
   - BOS
 
+# Destination presets:
+#   Europe hubs: [LON, PAR, FRA, AMS, MAD, BCN, LIS, DUB, ZRH, VIE]
+#   Western Europe: [LON, PAR, AMS, BRU, DUB, ZRH, GVA, LUX]
+#   Iberia: [MAD, BCN, LIS, OPO, AGP, PMI]
+#   Nordics: [CPH, ARN, OSL, HEL, KEF]
+#   Central/Eastern Europe: [BER, MUC, PRG, BUD, WAW, KRK, VIE]
+#   Greece/Balkans/Turkey: [ATH, SKG, IST, SAW, BEG, ZAG, SPU, DBV]
+#   Italy major airports:
+#     [FCO, MXP, BGY, NAP, CTA, VCE, BLQ, LIN, PMO, BRI, PSA, CAG, TRN,
+#      OLB, VRN, CIA, FLR, BDS, TSF, SUF, AHO, TRS, GOA, PSR, TPS, REG,
+#      PEG, AOI]
 destinations:
   - LON
   - PAR

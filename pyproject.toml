@@ -11,7 +11,7 @@ dependencies = [
     "rich>=13.7",
     "tenacity>=8.2",
     "python-dateutil>=2.9",
-    "fast-flights>=2.2",
+    "fast-flights>=3.0",
 ]
 
 [project.scripts]

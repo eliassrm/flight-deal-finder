@@ -22,6 +22,7 @@ def _setup(verbose: bool = typer.Option(False, "--verbose", "-v")) -> None:
         level=logging.DEBUG if verbose else logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s | %(message)s",
     )
+    logging.getLogger("primp").setLevel(logging.DEBUG if verbose else logging.WARNING)
 
 
 @app.command()

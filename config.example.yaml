@@ -1,5 +1,5 @@
 # Multi-origin, multi-destination flight search config.
-# IATA airport codes (3-letter) or metro codes (NYC, LON, TYO).
+# IATA airport codes (3-letter) or metro codes (NYC, LON, PAR).
 
 origins:
   - JFK
@@ -7,10 +7,10 @@ origins:
   - BOS
 
 destinations:
-  - NRT
-  - HND
-  - ICN
-  - TPE
+  - LON
+  - PAR
+  - FRA
+  - IST
 
 # Date window. The orchestrator will sweep every depart/return combination
 # whose nights-between falls inside trip_length.

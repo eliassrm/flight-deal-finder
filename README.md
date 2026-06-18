@@ -18,7 +18,7 @@ Given a config like:
 
 ```yaml
 origins:        [JFK, EWR, BOS]   # or just ["NYC"] — nearby expansion handles the rest
-destinations:   [NRT, HND, ICN, TPE]
+destinations:   [LON, PAR, FRA, IST]
 depart_window:  [2026-08-01, 2026-08-15]
 return_window:  [2026-08-18, 2026-09-02]
 trip_length:    [10, 18]          # min/max nights
@@ -30,7 +30,7 @@ currency:       USD
 
 it will:
 
-1. **Expand airports** — adds nearby airports (LGA, SWF for NYC; PVG/SHA for SHA; etc.).
+1. **Expand airports** — adds nearby airports (LGA, SWF for NYC; LGW/STN for LON; etc.).
 2. **Sweep the date window** — every depart/return combination matching `trip_length`.
 3. **Fan out across providers** in parallel — Kiwi Tequila (multi-city + nomad),
    Google Flights scraper, Amadeus self-service.
@@ -79,7 +79,7 @@ flightfinder search --config config.yaml --out results.csv
 flightfinder watch --config config.yaml --interval-hours 6 --drop-threshold 0.10
 
 # price history for a route
-flightfinder history JFK NRT --days 30
+flightfinder history JFK LHR --days 30
 ```
 
 ### Schedule it (cron, GitHub Actions, etc.)

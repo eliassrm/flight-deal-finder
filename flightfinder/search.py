@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from collections import defaultdict
 from datetime import date
 from typing import Iterable
@@ -25,14 +26,20 @@ from .cache import save
 from .config import Config
 from .models import Itinerary, SearchQuery
 from .providers import ALL_PROVIDERS
-from .providers.base import FlightProvider, ProviderError
+from .providers.base import FlightProvider, ProviderError, ProviderUnavailable
 from .routing import fan_out_queries, stitch_split_tickets
 from .scoring import score_all
 
 log = logging.getLogger("flightfinder")
+_logged_provider_errors: set[tuple[str, str]] = set()
+_URL_RE = re.compile(r"https?://\S+")
 
 # Max concurrent provider calls. Tune based on rate limits.
 DEFAULT_CONCURRENCY = 6
+
+
+class SearchAborted(RuntimeError):
+    """Raised when a configured provider cannot continue this search run."""
 
 
 def _select_providers(names: list[str]) -> list[FlightProvider]:
@@ -58,8 +65,19 @@ async def _one_query(
     async with sem:
         try:
             return await provider.search(q)
+        except ProviderUnavailable as e:
+            message = str(e)
+            summary = _URL_RE.sub("<url>", message)
+            log.error("%s provider unavailable: %s", provider.name, summary)
+            raise SearchAborted(f"{provider.name}: {summary}") from e
         except ProviderError as e:
-            log.info("%s %s: %s", provider.name, q.key(), e)
+            message = str(e)
+            summary = _URL_RE.sub("<url>", message)
+            key = (provider.name, summary)
+            if key not in _logged_provider_errors:
+                _logged_provider_errors.add(key)
+                log.warning("%s provider failed for one or more queries: %s", provider.name, summary)
+            log.debug("%s %s: %s", provider.name, q.key(), message)
             return []
         except Exception as e:  # noqa: BLE001
             log.exception("%s %s: unexpected: %s", provider.name, q.key(), e)
@@ -73,11 +91,17 @@ async def _gather(
 ) -> list[Itinerary]:
     sem = asyncio.Semaphore(concurrency)
     tasks = [
-        _one_query(p, q, sem)
+        asyncio.create_task(_one_query(p, q, sem))
         for q in queries
         for p in providers
     ]
-    results = await asyncio.gather(*tasks)
+    try:
+        results = await asyncio.gather(*tasks)
+    except SearchAborted:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        raise
     return [it for batch in results for it in batch]
 
 

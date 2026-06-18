@@ -11,7 +11,7 @@ import asyncio
 from datetime import datetime
 
 from ..models import Itinerary, Leg, SearchQuery
-from .base import FlightProvider, ProviderError
+from .base import FlightProvider, ProviderError, ProviderUnavailable
 
 try:
     from fast_flights import FlightQuery, Passengers, create_filter, get_flights
@@ -65,7 +65,7 @@ class GoogleFlightsProvider(FlightProvider):
             result = get_flights(filt)
         except Exception as e:
             if self._looks_like_consent_or_challenge_error(e):
-                raise ProviderError(
+                raise ProviderUnavailable(
                     "Google returned a consent/challenge page instead of flight data; "
                     "fast-flights cannot scrape this session. Try again later from a "
                     "different network/session, or enable Kiwi/Amadeus credentials."

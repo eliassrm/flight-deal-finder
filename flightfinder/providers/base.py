@@ -23,3 +23,7 @@ class FlightProvider(Protocol):
 class ProviderError(Exception):
     """Raised when a provider can't answer (rate limit, auth, parse failure).
     The orchestrator catches and logs these rather than aborting the whole run."""
+
+
+class ProviderUnavailable(ProviderError):
+    """Raised when a provider is blocked or unusable for the whole current run."""

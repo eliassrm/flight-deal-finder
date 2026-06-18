@@ -10,7 +10,7 @@ from rich.console import Console
 
 from . import cache, output
 from .config import load_config
-from .search import run_sync
+from .search import SearchAborted, run_sync
 
 app = typer.Typer(add_completion=False, help="Multi-origin/destination flight search agent.")
 console = Console()
@@ -33,7 +33,11 @@ def search(
 ) -> None:
     """Run a one-shot search and print the top results."""
     cfg = load_config(config)
-    itins = run_sync(cfg)
+    try:
+        itins = run_sync(cfg)
+    except SearchAborted as e:
+        console.print(f"[red]search aborted:[/red] {e}")
+        raise typer.Exit(1) from e
     output.print_table(itins, top=top)
     if out is not None:
         if out.suffix == ".csv":
@@ -58,7 +62,11 @@ def watch(
     th = drop_threshold if drop_threshold is not None else cfg.watch.drop_threshold
 
     while True:
-        itins = run_sync(cfg)
+        try:
+            itins = run_sync(cfg)
+        except SearchAborted as e:
+            console.print(f"[red]search aborted:[/red] {e}")
+            raise typer.Exit(1) from e
         output.print_table(itins, top=10)
         drops = cache.price_drops(threshold=th, lookback_days=7)
         if drops:
